@@ -1,8 +1,13 @@
+
 import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL,
-  withCredentials: true
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+    "ngrok-skip-browser-warning": "true",
+  },
 });
 
 let refreshing = false;
@@ -19,11 +24,13 @@ const processQueue = (error) => {
 
 api.interceptors.response.use(
   (response) => response,
+
   async (error) => {
     const originalRequest = error.config;
 
     if (
       error.response?.status !== 401 ||
+      !originalRequest ||
       originalRequest._retry ||
       originalRequest.url?.includes("/auth/login") ||
       originalRequest.url?.includes("/auth/register") ||
@@ -43,7 +50,9 @@ api.interceptors.response.use(
 
     try {
       await api.post("/auth/refresh");
+
       processQueue(null);
+
       return api(originalRequest);
     } catch (refreshError) {
       processQueue(refreshError);
